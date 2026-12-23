@@ -1210,24 +1210,26 @@ function buildNothingAssigned(student) {
   const todayStart = new Date().setHours(0, 0, 0, 0);
   const lp = getLocalProgress();
   let hasToday = false;
+  let breakToday = false;
   const noWeek = isNaN(parseInt(document.getElementById('weekInput').value));
   const due = [];
   student.grid.forEach(row => {
     (row.tasks || []).forEach(t => {
-      if (t.isBreak || !t.task || !t.task.trim()) return;
       const day = new Date(t.rawDate).setHours(0, 0, 0, 0);
+      if (t.isBreak && day === todayStart) breakToday = true;
+      if (t.isBreak || !t.task || !t.task.trim()) return;
       if (day === todayStart) hasToday = true;
       const isDone = lp[t.id] !== undefined ? lp[t.id] : t.done;
       if ((day < todayStart || (noWeek && day === todayStart)) && !isDone) due.push({ ...t, subject: row.subject });
     });
   });
   // With no week number the weekly table is hidden, so never return a blank page.
-  if (hasToday && !noWeek) return '';
+  if (hasToday && !noWeek && !breakToday) return '';
 
   const name = student.student;
   let html = `<div style="margin:12px auto; max-width:640px; padding:14px; text-align:center;
     background:white; border:1px solid #e2e8f0; border-radius:10px;">
-    <div style="font-weight:700;">Nothing is assigned right now.</div>`;
+    <div style="font-weight:700;">${hasToday && !noWeek ? "It's a break day." : 'Nothing is assigned right now.'}</div>`;
   if (!due.length) {
     html += `<div style="margin-top:6px; color:#16a34a;">No past due work.</div>`;
   } else if (!dueListOpen[name]) {
