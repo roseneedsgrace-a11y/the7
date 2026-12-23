@@ -581,7 +581,17 @@ function buildStudentCard(s) {
       <div class="student-progress-fill" style="width:${pct}%; background:${s.palette.secondary};"></div>
     </div>`;
 
-  if (viewMode === 'today' || viewMode === 'both') {
+  // Nothing assigned today: say so, and offer the past-due list on request.
+  const nothingToday = s.tasks.length === 0 && !cardViewState[s.student] && globalViewMode !== 'pastdue';
+  if (nothingToday) {
+    const dueCount = s.pastDue.reduce((n, subj) => n + subj.tasks.length, 0);
+    html += `<div class="no-tasks">Nothing is assigned right now.
+      ${dueCount ? `<br><button class="approve-btn" style="margin-top:8px; padding:8px 14px;"
+        onclick="showDueAssignments('${s.student}', event)">Show due assignments (${dueCount})</button>` : '<br>No past due work.'}
+    </div>`;
+  }
+
+  if (!nothingToday && (viewMode === 'today' || viewMode === 'both')) {
     html += `
     <div class="task-section-label" style="color:${s.palette.primary};">
       ${s.dayName.toUpperCase()}'S TASKS
@@ -596,7 +606,7 @@ function buildStudentCard(s) {
     html += `</div>`;
   }
 
-  if ((viewMode === 'pastdue' || viewMode === 'both') && s.pastDue.length > 0) {
+  if (!nothingToday && (viewMode === 'pastdue' || viewMode === 'both') && s.pastDue.length > 0) {
     html += `<div class="task-section-label past-due-label">PAST DUE</div>`;
     s.pastDue.forEach(subj => {
       html += `<div class="past-due-subject-header" style="color:${s.palette.primary};">
@@ -609,7 +619,7 @@ function buildStudentCard(s) {
     });
   }
 
-  if ((viewMode === 'pastdue' || viewMode === 'both') && s.pastDue.length === 0) {
+  if (!nothingToday && (viewMode === 'pastdue' || viewMode === 'both') && s.pastDue.length === 0) {
     html += `<div class="no-tasks" style="color:#16a34a;">✓ No past due assignments</div>`;
   }
 
@@ -1052,6 +1062,12 @@ function adminRefresh() {
     });
     renderForDate(currentDate);
     adminStatus('✓ All tasks marked done (portfolio tasks skipped).', '#16a34a');
+  }
+
+  function showDueAssignments(studentName, event) {
+    event.stopPropagation();
+    cardViewState[studentName] = 'pastdue';
+    renderForDate(currentDate);
   }
 
   function cycleCardView(studentName, event) {
